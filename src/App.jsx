@@ -6,6 +6,7 @@ import CustomThemeProvider from './theme/CustomThemeProvider';
 import AppRoutes from './routes/AppRoutes';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import AppInitializer from './components/common/AppInitializer';
+import useSettingsStore from './store/useSettingsStore';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -21,6 +22,20 @@ const queryClient = new QueryClient({
 });
 
 function App() {
+  const refreshInterval = useSettingsStore(state => state.dashboard.refreshInterval);
+
+  React.useEffect(() => {
+    const intervalMinutes = parseInt(refreshInterval, 10);
+    const intervalMs = intervalMinutes > 0 ? intervalMinutes * 60 * 1000 : false;
+    
+    queryClient.setDefaultOptions({
+      queries: {
+        ...queryClient.getDefaultOptions().queries,
+        refetchInterval: intervalMs
+      }
+    });
+  }, [refreshInterval]);
+
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>

@@ -5,22 +5,50 @@ import useSettingsStore from '../../../store/useSettingsStore';
 import toast from 'react-hot-toast';
 import SaveRoundedIcon from '@mui/icons-material/SaveRounded';
 import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
+import useAuthStore from '../../../store/useAuthStore';
 
 const GeneralTab = () => {
   const { profile, setProfile } = useSettingsStore();
+  const updateUserAccount = useAuthStore(state => state.updateUserAccount);
 
-  const { control, handleSubmit, reset, formState: { errors } } = useForm({
+  const { control, handleSubmit, reset, formState: { errors, isDirty, isSubmitting } } = useForm({
     defaultValues: profile,
   });
 
-  const onSubmit = (data) => {
-    setProfile(data);
-    toast.success('Profile settings updated successfully!');
+  const onSubmit = async (data) => {
+    try {
+      if (data.fullName !== profile.fullName || data.email !== profile.email) {
+        updateUserAccount(data.fullName, data.email);
+      }
+      setProfile(data);
+      reset(data);
+      toast.success('Profile settings updated successfully!');
+    } catch (error) {
+      toast.error(error.message || 'Failed to update profile');
+    }
   };
 
   const handleReset = () => {
-    reset(profile);
+    if (isDirty) {
+      if (window.confirm('You have unsaved changes. Are you sure you want to discard them?')) {
+        reset(profile);
+      }
+    } else {
+      reset(profile);
+    }
   };
+
+  // Warn on unmount if dirty
+  React.useEffect(() => {
+    const handleBeforeUnload = (e) => {
+      if (isDirty) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isDirty]);
 
   return (
     <Box component="form" onSubmit={handleSubmit(onSubmit)} noValidate sx={{ py: 2 }}>
@@ -110,10 +138,22 @@ const GeneralTab = () => {
       </Grid>
 
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mt: 4 }}>
-        <Button type="submit" variant="contained" disableElevation startIcon={<SaveRoundedIcon />}>
-          Save Changes
+        <Button 
+          type="submit" 
+          variant="contained" 
+          disableElevation 
+          startIcon={<SaveRoundedIcon />}
+          disabled={!isDirty || isSubmitting}
+        >
+          {isSubmitting ? 'Saving...' : 'Save Changes'}
         </Button>
-        <Button variant="outlined" color="inherit" onClick={handleReset} startIcon={<RestartAltRoundedIcon />}>
+        <Button 
+          variant="outlined" 
+          color="inherit" 
+          onClick={handleReset} 
+          startIcon={<RestartAltRoundedIcon />}
+          disabled={!isDirty}
+        >
           Reset
         </Button>
       </Stack>

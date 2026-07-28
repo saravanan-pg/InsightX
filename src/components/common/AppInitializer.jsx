@@ -1,6 +1,14 @@
 import { useEffect } from 'react';
 import useAuthStore from '../../store/useAuthStore';
 import useSettingsStore from '../../store/useSettingsStore';
+import useCountriesStore from '../../store/useCountriesStore';
+import useChartsStore from '../../store/useChartsStore';
+import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc';
+import timezone from 'dayjs/plugin/timezone';
+
+dayjs.extend(utc);
+dayjs.extend(timezone);
 
 const AppInitializer = ({ children }) => {
   const checkSession = useAuthStore(state => state.checkSession);
@@ -20,6 +28,31 @@ const AppInitializer = ({ children }) => {
     if (currentUser) {
       if (currentUser.settings) {
         useSettingsStore.setState(currentUser.settings);
+        // Apply user preferences to application state
+        if (currentUser.settings.profile?.preferredRegion) {
+          useCountriesStore.getState().setRegionFilter(currentUser.settings.profile.preferredRegion);
+          useChartsStore.getState().setSelectedRegion(currentUser.settings.profile.preferredRegion);
+        }
+        if (currentUser.settings.profile?.preferredCountry) {
+          useCountriesStore.getState().setSearchQuery(currentUser.settings.profile.preferredCountry);
+          useChartsStore.getState().setSelectedCountries([currentUser.settings.profile.preferredCountry]);
+        }
+        
+        if (currentUser.settings.profile?.preferredLanguage) {
+          const langMap = { 'English': 'en', 'Spanish': 'es', 'French': 'fr', 'German': 'de' };
+          document.documentElement.lang = langMap[currentUser.settings.profile.preferredLanguage] || 'en';
+        }
+
+        if (currentUser.settings.profile?.timeZone) {
+          const tzMap = {
+            'UTC': 'UTC',
+            'EST': 'America/New_York',
+            'PST': 'America/Los_Angeles',
+            'IST': 'Asia/Kolkata'
+          };
+          const mappedTz = tzMap[currentUser.settings.profile.timeZone] || 'UTC';
+          dayjs.tz.setDefault(mappedTz);
+        }
       } else {
         // First time login or no settings saved
         resetSettings();

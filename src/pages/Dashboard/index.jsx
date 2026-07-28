@@ -28,6 +28,7 @@ import {
   useCountriesTable
 } from '../../hooks/useDashboardData';
 import useAuthStore from '../../store/useAuthStore';
+import useSettingsStore from '../../store/useSettingsStore';
 import { formatCurrency, formatNumber } from '../../utils/formatters';
 
 // Icons
@@ -52,6 +53,7 @@ const itemVariants = {
 const Dashboard = () => {
   const theme = useTheme();
   const currentUser = useAuthStore(state => state.currentUser);
+  const dashboardSettings = useSettingsStore(state => state.dashboard);
 
   // API Data
   const { data: gdpData, isLoading: gdpLoading, isError: gdpError, refetch: gdpRefetch } = useGlobalGDP();
@@ -81,9 +83,11 @@ const Dashboard = () => {
     paper_bgcolor: 'transparent',
     plot_bgcolor: 'transparent',
     font: { family: 'Inter, sans-serif', color: theme.palette.text.secondary },
+    hovermode: dashboardSettings.enableTooltips ? 'closest' : false,
+    showlegend: dashboardSettings.enableLegends,
     xaxis: { showgrid: false, zeroline: false },
-    yaxis: { showgrid: true, gridcolor: theme.palette.divider, zeroline: false },
-  }), [theme.palette.text.secondary, theme.palette.divider]);
+    yaxis: { showgrid: dashboardSettings.enableGridLines, gridcolor: theme.palette.divider, zeroline: false },
+  }), [theme.palette.text.secondary, theme.palette.divider, dashboardSettings]);
 
   const gdpPlotData = React.useMemo(() => ([
     {
@@ -125,11 +129,12 @@ const Dashboard = () => {
         subtitle={`Here's what's happening today, ${dayjs().format('MMMM D, YYYY')}`}
       />
 
-      <Box component={motion.div} variants={containerVariants} initial="hidden" animate="visible">
+      <Box component={dashboardSettings.enableAnimations ? motion.div : 'div'} variants={dashboardSettings.enableAnimations ? containerVariants : undefined} initial="hidden" animate="visible">
         {/* KPI Cards Grid */}
+        {dashboardSettings.showKpis && (
         <Grid container spacing={3} sx={{ mb: 4 }}>
           <Grid item xs={12} sm={6} md={3}>
-            <motion.div variants={itemVariants} style={{ height: '100%' }}>
+            <Box component={dashboardSettings.enableAnimations ? motion.div : 'div'} variants={dashboardSettings.enableAnimations ? itemVariants : undefined} style={{ height: '100%' }}>
               <StatCard
                 title="Global GDP"
                 value={formatCurrency(latestGdp?.value)}
@@ -139,10 +144,10 @@ const Dashboard = () => {
                 percentage={Math.abs(calcTrend(latestGdp, prevGdp))}
                 loading={gdpLoading}
               />
-            </motion.div>
+            </Box>
           </Grid>
           <Grid item xs={12} sm={6} md={3}>
-            <motion.div variants={itemVariants} style={{ height: '100%' }}>
+            <Box component={dashboardSettings.enableAnimations ? motion.div : 'div'} variants={dashboardSettings.enableAnimations ? itemVariants : undefined} style={{ height: '100%' }}>
               <StatCard
                 title="World Population"
                 value={formatNumber(latestPop?.value)}
@@ -152,10 +157,10 @@ const Dashboard = () => {
                 percentage={Math.abs(calcTrend(latestPop, prevPop))}
                 loading={popLoading}
               />
-            </motion.div>
+            </Box>
           </Grid>
           <Grid item xs={12} sm={6} md={3}>
-            <motion.div variants={itemVariants} style={{ height: '100%' }}>
+            <Box component={dashboardSettings.enableAnimations ? motion.div : 'div'} variants={dashboardSettings.enableAnimations ? itemVariants : undefined} style={{ height: '100%' }}>
               <StatCard
                 title="Life Expectancy"
                 value={latestLife?.value ? `${latestLife.value.toFixed(1)} yrs` : 'N/A'}
@@ -165,10 +170,10 @@ const Dashboard = () => {
                 percentage={Math.abs(calcTrend(latestLife, prevLife))}
                 loading={lifeLoading}
               />
-            </motion.div>
+            </Box>
           </Grid>
           <Grid item xs={12} sm={6} md={3}>
-            <motion.div variants={itemVariants} style={{ height: '100%' }}>
+            <Box component={dashboardSettings.enableAnimations ? motion.div : 'div'} variants={dashboardSettings.enableAnimations ? itemVariants : undefined} style={{ height: '100%' }}>
               <StatCard
                 title="Countries Tracked"
                 value={tableData?.length || 10}
@@ -176,91 +181,97 @@ const Dashboard = () => {
                 color={theme.palette.info.main}
                 loading={tableLoading}
               />
-            </motion.div>
+            </Box>
           </Grid>
         </Grid>
+        )}
 
         {/* Charts Grid */}
-        <Grid container spacing={3} sx={{ mb: 4 }}>
-          {/* GDP Line Chart */}
-          <Grid item xs={12} md={8}>
-            <motion.div variants={itemVariants} style={{ height: '100%' }}>
-              <ChartCard
-                title="Global GDP Trend"
-                subtitle="2000 - 2022"
-                summary="A line chart showing the overall trend of Global GDP from the year 2000 to 2022."
-                loading={gdpLoading}
-                error={gdpError}
-                onRefresh={gdpRefetch}
-                empty={gdpData?.length === 0}
-              >
-                <Plot
-                  data={gdpPlotData}
-                  layout={chartLayout}
-                  useResizeHandler={true}
-                  style={{ width: '100%', height: '100%' }}
-                  config={{ displayModeBar: false }}
-                />
-              </ChartCard>
-            </motion.div>
-          </Grid>
+        {dashboardSettings.showCharts && (
+          <>
+            <Grid container spacing={3} sx={{ mb: 4 }}>
+              {/* GDP Line Chart */}
+              <Grid item xs={12} md={8}>
+                <Box component={dashboardSettings.enableAnimations ? motion.div : 'div'} variants={dashboardSettings.enableAnimations ? itemVariants : undefined} style={{ height: '100%' }}>
+                  <ChartCard
+                    title="Global GDP Trend"
+                    subtitle="2000 - 2022"
+                    summary="A line chart showing the overall trend of Global GDP from the year 2000 to 2022."
+                    loading={gdpLoading}
+                    error={gdpError}
+                    onRefresh={gdpRefetch}
+                    empty={gdpData?.length === 0}
+                  >
+                    <Plot
+                      data={gdpPlotData}
+                      layout={chartLayout}
+                      useResizeHandler={true}
+                      style={{ width: '100%', height: '100%' }}
+                      config={{ displayModeBar: false }}
+                    />
+                  </ChartCard>
+                </Box>
+              </Grid>
 
-          {/* Population Bar Chart */}
-          <Grid item xs={12} md={4}>
-            <motion.div variants={itemVariants} style={{ height: '100%' }}>
-              <ChartCard
-                title="Top 10 Populations"
-                subtitle="Year 2022"
-                summary="A bar chart comparing the top 10 most populated countries in the year 2022."
-                loading={topPopLoading}
-                error={topPopError}
-                onRefresh={topPopRefetch}
-                empty={topPopData?.length === 0}
-              >
-                <Plot
-                  data={popPlotData}
-                  layout={{
-                    ...chartLayout,
-                    xaxis: { ...chartLayout.xaxis, tickangle: -45 },
-                    margin: { t: 10, r: 10, l: 40, b: 60 }
-                  }}
-                  useResizeHandler={true}
-                  style={{ width: '100%', height: '100%' }}
-                  config={{ displayModeBar: false }}
-                />
-              </ChartCard>
-            </motion.div>
-          </Grid>
-        </Grid>
+              {/* Population Bar Chart */}
+              <Grid item xs={12} md={4}>
+                <Box component={dashboardSettings.enableAnimations ? motion.div : 'div'} variants={dashboardSettings.enableAnimations ? itemVariants : undefined} style={{ height: '100%' }}>
+                  <ChartCard
+                    title="Top 10 Populations"
+                    subtitle="Year 2022"
+                    summary="A bar chart comparing the top 10 most populated countries in the year 2022."
+                    loading={topPopLoading}
+                    error={topPopError}
+                    onRefresh={topPopRefetch}
+                    empty={topPopData?.length === 0}
+                  >
+                    <Plot
+                      data={popPlotData}
+                      layout={{
+                        ...chartLayout,
+                        xaxis: { ...chartLayout.xaxis, tickangle: -45 },
+                        margin: { t: 10, r: 10, l: 40, b: 60 }
+                      }}
+                      useResizeHandler={true}
+                      style={{ width: '100%', height: '100%' }}
+                      config={{ displayModeBar: false }}
+                    />
+                  </ChartCard>
+                </Box>
+              </Grid>
+            </Grid>
 
-        {/* Third Row: Life Expectancy Area Chart */}
-        <Grid container spacing={3} sx={{ mb: 4 }}>
-          <Grid item xs={12}>
-            <motion.div variants={itemVariants} style={{ height: '100%' }}>
-              <ChartCard
-                title="Global Life Expectancy"
-                summary="A line chart showing the trend of global average life expectancy over time."
-                loading={lifeLoading}
-                error={lifeError}
-                onRefresh={lifeRefetch}
-                empty={lifeData?.length === 0}
-              >
-                <Plot
-                  data={lifePlotData}
-                  layout={chartLayout}
-                  useResizeHandler={true}
-                  style={{ width: '100%', height: '100%' }}
-                  config={{ displayModeBar: false }}
-                />
-              </ChartCard>
-            </motion.div>
-          </Grid>
-        </Grid>
+            {/* Third Row: Life Expectancy Area Chart */}
+            <Grid container spacing={3} sx={{ mb: 4 }}>
+              <Grid item xs={12}>
+                <Box component={dashboardSettings.enableAnimations ? motion.div : 'div'} variants={dashboardSettings.enableAnimations ? itemVariants : undefined} style={{ height: '100%' }}>
+                  <ChartCard
+                    title="Global Life Expectancy"
+                    summary="A line chart showing the trend of global average life expectancy over time."
+                    loading={lifeLoading}
+                    error={lifeError}
+                    onRefresh={lifeRefetch}
+                    empty={lifeData?.length === 0}
+                  >
+                    <Plot
+                      data={lifePlotData}
+                      layout={chartLayout}
+                      useResizeHandler={true}
+                      style={{ width: '100%', height: '100%' }}
+                      config={{ displayModeBar: false }}
+                    />
+                  </ChartCard>
+                </Box>
+              </Grid>
+            </Grid>
+          </>
+        )}
 
         {/* Table Section */}
+        {dashboardSettings.showTable && (
         <Grid container spacing={3}>
           <Grid item xs={12}>
-            <motion.div variants={itemVariants} style={{ height: '100%' }}>
+            <Box component={dashboardSettings.enableAnimations ? motion.div : 'div'} variants={dashboardSettings.enableAnimations ? itemVariants : undefined} style={{ height: '100%' }}>
               <DashboardCard title="Recent Countries Data" loading={tableLoading}>
                 <TableContainer>
                   <Table size="small">
@@ -292,9 +303,10 @@ const Dashboard = () => {
                   </Table>
                 </TableContainer>
               </DashboardCard>
-            </motion.div>
+            </Box>
           </Grid>
         </Grid>
+        )}
       </Box>
     </Box>
   );

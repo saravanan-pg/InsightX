@@ -41,9 +41,16 @@ const SignInForm = ({ onSwitchToSignUp, prefilledEmail }) => {
     await new Promise(resolve => setTimeout(resolve, 800));
 
     try {
-      login(email, password, rememberMe);
+      const user = login(email, password, rememberMe);
       toast.success('Successfully logged in');
-      const from = location.state?.from?.pathname || ROUTES.DASHBOARD;
+      
+      const landingPage = user.settings?.dashboard?.landingPage || 'dashboard';
+      let defaultRoute = ROUTES.DASHBOARD;
+      if (landingPage === 'countries') defaultRoute = ROUTES.COUNTRIES;
+      else if (landingPage === 'charts') defaultRoute = ROUTES.CHARTS;
+      else if (landingPage === 'settings') defaultRoute = ROUTES.SETTINGS;
+
+      const from = location.state?.from?.pathname || defaultRoute;
       navigate(from, { replace: true });
     } catch (error) {
       toast.error(error.message || 'Invalid credentials');

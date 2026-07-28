@@ -319,6 +319,11 @@ const Navbar = ({ onMenuClick }) => {
           <Typography variant="body2" color="text.secondary" noWrap>
             {currentUser?.email || 'user@example.com'}
           </Typography>
+          {currentUser?.settings?.profile?.organization && (
+            <Typography variant="caption" color="primary.main" fontWeight="500" sx={{ display: 'block', mt: 0.5 }}>
+              {currentUser.settings.profile.organization}
+            </Typography>
+          )}
           <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mt: 0.5 }}>
             Joined: {currentUser?.createdAt ? new Date(currentUser.createdAt).toLocaleDateString() : 'N/A'}
           </Typography>

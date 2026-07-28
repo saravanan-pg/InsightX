@@ -65,6 +65,23 @@ const useAuthStore = create(
         });
       },
 
+      updateUserAccount: (name, email) => {
+        const { currentUser, users } = get();
+        if (!currentUser) return;
+
+        // Check for duplicate email
+        const isDuplicate = users.some(u => u.email === email && u.id !== currentUser.id);
+        if (isDuplicate) {
+          throw new Error('Email is already in use by another account');
+        }
+
+        const updatedUser = { ...currentUser, name, email };
+        set({
+          currentUser: updatedUser,
+          users: users.map(u => u.id === currentUser.id ? updatedUser : u)
+        });
+      },
+
       checkSession: () => {
         const { currentUser, rememberMe, logout } = get();
         if (currentUser && !rememberMe) {
